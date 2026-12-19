@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memory Quest - Infinite Challenge</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #17113c, #40216d, #174b72);
+    color: white;
+    text-align: center;
+}
+
+.page {
+    display: none;
+    min-height: 100vh;
+    padding: 35px 15px;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+}
+
+.page.active {
+    display: flex;
+}
+
+h1 {
+    font-size: 38px;
+    margin-bottom: 15px;
+}
+
+h2 {
+    margin-bottom: 20px;
+}
+
+p {
+    line-height: 1.7;
+    margin: 10px;
+}
+
+button {
+    border: none;
+    padding: 13px 24px;
+    margin: 8px;
+    border-radius: 25px;
+    background: #ffcf4a;
+    color: #24143e;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+button:hover {
+    transform: scale(1.05);
+    background: #ffe58a;
+}
+
+.music-btn {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 1000;
+    padding: 10px 15px;
+    font-size: 13px;
+}
+
+.panel {
+    width: min(95%, 650px);
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 22px;
+    padding: 25px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+}
+
+.subtitle {
+    color: #ffe58a;
+    font-size: 18px;
+}
+
+.stats {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin: 18px 0;
+}
+
+.stat {
+    background: rgba(255,255,255,0.15);
+    padding: 12px 18px;
+    border-radius: 12px;
+    min-width: 105px;
+}
+
+#gameBoard {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(55px, 85px));
+    gap: 10px;
+    justify-content: center;
+    margin: 20px auto;
+}
+
+.card {
+    height: 85px;
+    border-radius: 13px;
+    background: linear-gradient(145deg, #ffb84d, #ffdc78);
+    color: #281442;
+    font-size: 35px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    border: 3px solid rgba(255,255,255,0.5);
+    transition: 0.2s;
+}
+
+.card:hover {
+    transform: scale(1.04);
+}
+
+.card.hidden {
+    background: linear-gradient(145deg, #5b46aa, #31216e);
+    color: white;
+}
+
+.card.matched {
+    background: #58c995;
+    border-color: #b8ffe0;
+    cursor: default;
+}
+
+.card:disabled {
+    cursor: default;
+}
+
+.small {
+    font-size: 14px;
+    color: #e7ddff;
+}
+
+@media (max-width: 450px) {
+    h1 {
+        font-size: 29px;
+    }
+
+    #gameBoard {
+        grid-template-columns: repeat(4, minmax(52px, 68px));
+        gap: 7px;
+    }
+
+    .card {
+        height: 68px;
+        font-size: 29px;
+    }
+
+    .panel {
+        padding: 18px 10px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<button id="musicToggle" class="music-btn" onclick="toggleMusic()">
+🔇 Music OFF
+</button>
+
+<!-- HOME PAGE -->
+<section id="homePage" class="page active">
+    <div class="panel">
+        <h1>🧠 Memory Quest</h1>
+        <h2 class="subtitle">Infinite Challenge</h2>
+
+        <p>
+            Welcome to Memory Quest! Match the animal cards,
+            improve your memory and explore unlimited levels.
+        </p>
+
+        <p>🐶 🐱 🐼 🦊 🐸 🦁 🐵 🐰</p>
+
+        <button onclick="openInstructions()">📖 How to Play</button>
+        <button onclick="startCountdown()">🚀 Start Game</button>
+
+        <p class="small">
+            Highest Level: <span id="homeBestLevel">1</span>
+        </p>
+    </div>
+</section>
+
+<!-- INSTRUCTIONS PAGE -->
+<section id="instructionsPage" class="page">
+    <div class="panel">
+        <h1>📖 How to Play</h1>
+
+        <p>1. Click Start Game to begin.</p>
+        <p>2. Remember the animals hidden behind the cards.</p>
+        <p>3. Click two cards to find matching animals.</p>
+        <p>4. Match all pairs to complete the level.</p>
+        <p>5. Each new level becomes more challenging.</p>
+        <p>6. Use the Hint button if you need help.</p>
+
+        <button onclick="startCountdown()">Start Playing</button>
+        <button onclick="showPage('homePage')">Back to Home</button>
+    </div>
+</section>
+
+<!-- COUNTDOWN PAGE -->
+<section id="countdownPage" class="page">
+    <div class="panel">
+        <h1>Get Ready!</h1>
+        <h2 id="countdownNumber" style="font-size:75px;">3</h2>
+        <p>Prepare your memory!</p>
+    </div>
+</section>
+
+<!-- GAME PAGE -->
+<section id="gamePage" class="page">
+    <div class="panel">
+        <h1>🎮 Memory Quest</h1>
+
+        <div class="stats">
+            <div class="stat">
+                Level<br><strong id="level">1</strong>
+            </div>
+
+            <div class="stat">
+                Moves<br><strong id="moves">0</strong>
+            </div>
+
+            <div class="stat">
+                Matches<br><strong id="matches">0</strong>
+            </div>
+
+            <div class="stat">
+                Time<br><strong id="timer">0</strong> sec
+            </div>
+
+            <div class="stat">
+                Score<br><strong id="score">0</strong>
+            </div>
+        </div>
+
+        <div id="gameBoard"></div>
+
+        <button onclick="showHint()">💡 Hint</button>
+        <button onclick="restartGame()">🔄 Restart</button>
+        <button onclick="goHome()">🏠 Home</button>
+
+        <p class="small">Find all matching animal pairs!</p>
+    </div>
+</section>
+
+<!-- RESULT PAGE -->
+<section id="resultPage" class="page">
+    <div class="panel">
+        <h1>🎉 Level Completed!</h1>
+
+        <h2 id="resultLevel">Level 1</h2>
+
+        <p>Moves: <strong id="resultMoves">0</strong></p>
+        <p>Time: <strong id="resultTime">0</strong> seconds</p>
+        <p>Score: <strong id="resultScore">0</strong></p>
+
+        <h2>🌟 Excellent Work!</h2>
+
+        <button onclick="nextLevel()">Next Level ➡️</button>
+        <button onclick="goHome()">Home</button>
+    </div>
+</section>
+
+<script>
+
+// --------------------------------
+// PAGE NAVIGATION
+// --------------------------------
+
+function showPage(pageId) {
+    document.querySelectorAll(".page").forEach(page => {
+        page.classList.remove("active");
+    });
+
+    document.getElementById(pageId).classList.add("active");
+}
+
+function openInstructions() {
+    showPage("instructionsPage");
+}
+
+
+// --------------------------------
+// GAME VARIABLES
+// --------------------------------
+
+const animals = [
+    "🐶", "🐱", "🐭", "🐹", "🐰",
+    "🦊", "🐻", "🐼", "🐨", "🐯",
+    "🦁", "🐮", "🐷", "🐸", "🐵",
+    "🐔", "🐧", "🐦", "🦆", "🦉",
+    "🦋", "🐢", "🐍", "🦖", "🐙",
+    "🦀", "🐬", "🐳", "🦈", "🐘",
+    "🦒", "🦓", "🦍", "🦩", "🦚",
+    "🐝", "🐞", "🦔", "🦥", "🦦",
+    "🐿️", "🦜", "🦢", "🦘", "🐪",
+    "🐫", "🦬", "🦌", "🦏", "🦛",
+    "🐊", "🦭", "🐺", "🦄", "🐲",
+    "🦎", "🦕", "🦃", "🦤", "🪿"
+];
+
+let level = Number(localStorage.getItem("mqLevel")) || 1;
+let bestLevel = Number(localStorage.getItem("mqBestLevel")) || 1;
+
+let moves = 0;
+let matches = 0;
+let score = 0;
+let seconds = 0;
+
+let firstCard = null;
+let secondCard = null;
+let lockBoard = false;
+
+let timerInterval = null;
+let countdownInterval = null;
+
+let totalPairs = 3;
+
+
+// --------------------------------
+// COUNTDOWN
+// --------------------------------
+
+function startCountdown() {
+
+    clearInterval(countdownInterval);
+
+    if (!musicEnabled) {
+        startMusic();
+    }
+
+    showPage("countdownPage");
+
+    let count = 3;
+
+    document.getElementById("countdownNumber").textContent = count;
+
+    countdownInterval = setInterval(() => {
+
+        count--;
+
+        if (count > 0) {
+            document.getElementById("countdownNumber").textContent = count;
+        } else {
+            clearInterval(countdownInterval);
+            startGame();
+        }
+
+    }, 1000);
+}
+
+
+// --------------------------------
+// START GAME
+// --------------------------------
+
+function startGame() {
+
+    showPage("gamePage");
+
+    moves = 0;
+    matches = 0;
+    score = 0;
+    seconds = 0;
+
+    firstCard = null;
+    secondCard = null;
+    lockBoard = false;
+
+    // Increase pairs with every level.
+    // At least 3 pairs and at most all available animals.
+    totalPairs = Math.min(level + 2, animals.length);
+
+    updateStats();
+
+    clearInterval(timerInterval);
+
+    timerInterval = setInterval(() => {
+        seconds++;
+        document.getElementById("timer").textContent = seconds;
+    }, 1000);
+
+    createBoard();
+}
+
+
+// --------------------------------
+// CREATE BOARD
+// --------------------------------
+
+function createBoard() {
+
+    const board = document.getElementById("gameBoard");
+
+    board.innerHTML = "";
+
+    const selectedAnimals = animals.slice(0, totalPairs);
+
+    let cards = [...selectedAnimals, ...selectedAnimals];
+
+    // Shuffle cards
+    cards.sort(() => Math.random() - 0.5);
+
+    // Choose board columns based on pair count
+    const totalCards = cards.length;
+
+    if (totalCards <= 12) {
+        board.style.gridTemplateColumns = "repeat(4, minmax(55px, 85px))";
+    } else if (totalCards <= 20) {
+        board.style.gridTemplateColumns = "repeat(5, minmax(48px, 75px))";
+    } else {
+        board.style.gridTemplateColumns = "repeat(6, minmax(42px, 70px))";
+    }
+
+    cards.forEach(animal => {
+
+        const card = document.createElement("button");
+
+        card.className = "card hidden";
+        card.textContent = "?";
+        card.dataset.animal = animal;
+        card.setAttribute("aria-label", "Hidden animal card");
+
+        card.addEventListener("click", () => flipCard(card));
+
+        board.appendChild(card);
+    });
+}
+
+
+// --------------------------------
+// FLIP CARD
+// --------------------------------
+
+function flipCard(card) {
+
+    if (lockBoard) return;
+
+    if (card.classList.contains("matched")) return;
+
+    if (card === firstCard) return;
+
+    if (!card.classList.contains("hidden")) return;
+
+    card.classList.remove("hidden");
+    card.textContent = card.dataset.animal;
+
+    if (!firstCard) {
+        firstCard = card;
+        return;
+    }
+
+    secondCard = card;
+
+    moves++;
+
+    updateStats();
+
+    checkMatch();
+}
+
+
+// --------------------------------
+// CHECK MATCH
+// --------------------------------
+
+function checkMatch() {
+
+    if (firstCard.dataset.animal === secondCard.dataset.animal) {
+
+        firstCard.classList.add("matched");
+        secondCard.classList.add("matched");
+
+        matches++;
+
+        score += 100;
+
+        firstCard = null;
+        secondCard = null;
+
+        updateStats();
+
+        if (matches === totalPairs) {
+            setTimeout(finishLevel, 600);
+        }
+
+    } else {
+
+        lockBoard = true;
+
+        setTimeout(() => {
+
+            firstCard.textContent = "?";
+            secondCard.textContent = "?";
+
+            firstCard.classList.add("hidden");
+            secondCard.classList.add("hidden");
+
+            firstCard = null;
+            secondCard = null;
+
+            lockBoard = false;
+
+        }, 900);
+    }
+}
+
+
+// --------------------------------
+// UPDATE STATS
+// --------------------------------
+
+function updateStats() {
+
+    document.getElementById("level").textContent = level;
+    document.getElementById("moves").textContent = moves;
+    document.getElementById("matches").textContent = matches;
+    document.getElementById("timer").textContent = seconds;
+    document.getElementById("score").textContent = score;
+}
+
+
+// --------------------------------
+// HINT
+// --------------------------------
+
+function showHint() {
+
+    if (lockBoard) return;
+
+    const hiddenCards = [...document.querySelectorAll(".card.hidden")];
+
+    if (hiddenCards.length < 2) return;
+
+    // Show two cards briefly, without changing match state.
+    lockBoard = true;
+
+    const hintCards = hiddenCards.slice(0, 2);
+
+    hintCards.forEach(card => {
+        card.classList.remove("hidden");
+        card.textContent = card.dataset.animal;
+    });
+
+    setTimeout(() => {
+
+        hintCards.forEach(card => {
+
+            if (!card.classList.contains("matched")) {
+                card.classList.add("hidden");
+                card.textContent = "?";
+            }
+
+        });
+
+        lockBoard = false;
+
+    }, 1000);
+}
+
+
+// --------------------------------
+// FINISH LEVEL
+// --------------------------------
+
+function finishLevel() {
+
+    clearInterval(timerInterval);
+
+    const finalScore = Math.max(0, score - moves * 2);
+
+    score = finalScore;
+
+    if (level > bestLevel) {
+        bestLevel = level;
+        localStorage.setItem("mqBestLevel", bestLevel);
+    }
+
+    document.getElementById("resultLevel").textContent =
+        "Level " + level;
+
+    document.getElementById("resultMoves").textContent = moves;
+
+    document.getElementById("resultTime").textContent = seconds;
+
+    document.getElementById("resultScore").textContent = finalScore;
+
+    showPage("resultPage");
+}
+
+
+// --------------------------------
+// NEXT LEVEL
+// --------------------------------
+
+function nextLevel() {
+
+    level++;
+
+    localStorage.setItem("mqLevel", level);
+
+    startCountdown();
+}
+
+
+// --------------------------------
+// RESTART GAME
+// --------------------------------
+
+function restartGame() {
+
+    clearInterval(timerInterval);
+    startCountdown();
+}
+
+
+// --------------------------------
+// HOME
+// --------------------------------
+
+function goHome() {
+
+    clearInterval(timerInterval);
+    clearInterval(countdownInterval);
+
+    document.getElementById("homeBestLevel").textContent = bestLevel;
+
+    showPage("homePage");
+}
+
+
+// --------------------------------
+// MULTI-INSTRUMENT BACKGROUND MUSIC
+// --------------------------------
+
+let audioContext = null;
+let musicInterval = null;
+let musicEnabled = false;
+let musicStep = 0;
+
+const chords = [
+    [261.63, 329.63, 392.00],
+    [293.66, 349.23, 440.00],
+    [220.00, 261.63, 329.63],
+    [246.94, 293.66, 369.99]
+];
+
+function playInstrument(freq, type, volume, duration) {
+
+    if (!audioContext || !musicEnabled) return;
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    oscillator.type = type;
+    oscillator.frequency.value = freq;
+
+    const now = audioContext.currentTime;
+
+    gain.gain.setValueAtTime(0.001, now);
+
+    gain.gain.exponentialRampToValueAtTime(
+        volume,
+        now + 0.08
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        now + duration
+    );
+
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+
+    oscillator.start(now);
+    oscillator.stop(now + duration + 0.05);
+}
+
+
+// DRUM SOUND
+
+function playDrum() {
+
+    if (!audioContext || !musicEnabled) return;
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    const now = audioContext.currentTime;
+
+    oscillator.type = "sine";
+
+    oscillator.frequency.setValueAtTime(120, now);
+
+    oscillator.frequency.exponentialRampToValueAtTime(
+        35,
+        now + 0.15
+    );
+
+    gain.gain.setValueAtTime(0.25, now);
+
+    gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        now + 0.18
+    );
+
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+
+    oscillator.start(now);
+    oscillator.stop(now + 0.2);
+}
+
+
+// MUSIC COMPOSITION
+
+function playMusicStep() {
+
+    if (!musicEnabled) return;
+
+    const chord = chords[musicStep % chords.length];
+
+    // Piano-style notes
+    playInstrument(chord[0] * 2, "triangle", 0.07, 0.5);
+    playInstrument(chord[1] * 2, "triangle", 0.05, 0.5);
+
+    // Violin-style strings
+    chord.forEach(note => {
+        playInstrument(note, "sawtooth", 0.018, 0.8);
+    });
+
+    // Flute-style melody
+    const fluteNotes = [
+        523.25, 587.33, 659.25, 587.33,
+        523.25, 659.25, 698.46, 659.25
+    ];
+
+    playInstrument(
+        fluteNotes[musicStep % fluteNotes.length],
+        "sine",
+        0.045,
+        0.6
+    );
+
+    // Bell sounds
+    if (musicStep % 2 === 0) {
+        playInstrument(chord[2] * 4, "sine", 0.035, 0.8);
+    }
+
+    // Bass
+    playInstrument(chord[0] / 2, "sine", 0.09, 0.6);
+
+    // Drum rhythm
+    if (musicStep % 2 === 0) {
+        playDrum();
+    }
+
+    musicStep++;
+}
+
+
+// START MUSIC
+
+async function startMusic() {
+
+    if (!audioContext) {
+
+        const AudioContextClass =
+            window.AudioContext || window.webkitAudioContext;
+
+        if (!AudioContextClass) {
+            alert("Your browser does not support background music.");
+            return;
+        }
+
+        audioContext = new AudioContextClass();
+    }
+
+    try {
+
+        await audioContext.resume();
+
+        musicEnabled = true;
+
+        if (musicInterval) {
+            clearInterval(musicInterval);
+        }
+
+        playMusicStep();
+
+        musicInterval = setInterval(playMusicStep, 550);
+
+        updateMusicButton();
+
+    } catch (error) {
+
+        console.log("Music could not start:", error);
+
+    }
+}
+
+
+// STOP MUSIC
+
+function stopMusic() {
+
+    musicEnabled = false;
+
+    if (musicInterval) {
+        clearInterval(musicInterval);
+        musicInterval = null;
+    }
+
+    if (audioContext && audioContext.state === "running") {
+        audioContext.suspend();
+    }
+
+    updateMusicButton();
+}
+
+
+// MUSIC BUTTON
+
+function toggleMusic() {
+
+    if (musicEnabled) {
+        stopMusic();
+    } else {
+        startMusic();
+    }
+}
+
+
+function updateMusicButton() {
+
+    document.getElementById("musicToggle").textContent =
+        musicEnabled ? "🎵 Music ON" : "🔇 Music OFF";
+}
+
+
+// --------------------------------
+// INITIALIZE HOME PAGE
+// --------------------------------
+
+document.getElementById("homeBestLevel").textContent = bestLevel;
+
+</script>
+
+</body>
+</html>
